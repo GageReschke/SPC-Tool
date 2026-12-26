@@ -1,0 +1,70 @@
+import numpy as np
+
+rng = np.random.default_rng(42)
+data = rng.normal(loc=10.0, scale=0.2, size=50)
+data[35] += 1.0  # inject one out-of-control point
+
+
+def calculate_control_limits(data):
+    # TODO: calculate the moving ranges (hint: np.diff and np.abs)
+    mr = np.abs(np.diff(data))
+
+    # TODO: calculate x-bar, MR-bar, UCL, and LCL
+    x_bar = np.mean(data)
+    mr_bar = np.mean(mr)
+    UCL = x_bar + 3 * mr_bar / 1.128
+    LCL = x_bar - 3 * mr_bar / 1.128
+
+    # TODO: print the indices of points outside the limits
+    outside_limits = np.where((data < LCL) | (data > UCL))[0]
+    print("Indices of points outside the limits:", outside_limits)
+
+def imr_limits(data):
+    mr = np.abs(np.diff(data))
+    x_bar = np.mean(data)
+    mr_bar = np.mean(mr)
+    UCL = x_bar + 3 * mr_bar / 1.128
+    LCL = x_bar - 3 * mr_bar / 1.128
+    return mr, x_bar, mr_bar, UCL, LCL
+
+mr, x_bar, mr_bar, UCL, LCL = imr_limits(data)
+outside_limits = np.where((data < LCL) | (data > UCL))[0]
+
+
+calculate_control_limits(data)
+
+import matplotlib.pyplot as plt  # type: ignore[reportMissingModuleSource]
+
+# Assumes you already have: data, mr, x_bar, mr_bar, UCL, LCL, outside_limits
+
+x = np.arange(len(data))  # observation numbers 0-49
+
+fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True, figsize=(10, 6))
+
+# ---- Individuals chart (top) ----
+ax1.plot(x, data, 'o-', color='tab:blue', markersize=4, label='Measurement')
+ax1.axhline(x_bar, color='black', linewidth=1, label='Center line')
+ax1.axhline(UCL, color='tab:red', linestyle='--', label='UCL')
+ax1.axhline(LCL, color='tab:red', linestyle='--', label='LCL')
+ax1.scatter(x[outside_limits], data[outside_limits],
+            color='tab:red', s=80, zorder=3, label='Out of control')
+ax1.set_ylabel('Measurement')
+ax1.set_title('Individuals chart')
+ax1.legend(loc='upper left', fontsize=8)
+
+# ---- Moving range chart (bottom) ----
+# TODO: make x positions for mr (hint: they should start at 1, not 0)
+mr_x = np.arange(1, len(mr) + 1)
+# TODO: plot mr the same way as the data above
+ax2.plot(mr_x, mr, 'o-', color='tab:blue', markersize=4, label='Moving range')
+# TODO: center line at mr_bar
+ax2.axhline(mr_bar, color='black', linewidth=1, label='Center line')
+# TODO: upper limit at 3.267 * mr_bar (no lower limit)
+ax2.axhline(3.267 * mr_bar, color='tab:red', linestyle='--', label='UCL')
+ax2.set_xlabel('Observation')
+ax2.set_ylabel('Moving range')
+ax2.set_title('Moving range chart')
+
+fig.tight_layout()
+plt.savefig('imr_chart.png', dpi=150)
+plt.show()
